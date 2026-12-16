@@ -1,17 +1,32 @@
-name: Generate PDF
+name: Build release PDF
 
 on:
   push:
-    branches: [main]
-  pull_request:
+    tags: ['v*']
+
+permissions:
+  contents: write
 
 jobs:
-  convert_via_pandoc:
-    runs-on: ubuntu-22.04
-    container: 
-      image: pandoc/latex:2.9
+  release:
+    runs-on: ubuntu-24.04
 
     steps:
-      - uses: actions/checkout@v2
- 
-      - run: pandoc README.md -o README.pdf
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Pandoc and LaTeX
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc texlive-latex-recommended lmodern
+
+      - name: Build PDF
+        run: pandoc README.md -o optical-link-data-format.pdf
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" optical-link-data-format.pdf \
+            --verify-tag --draft --title "Optical link data format $GITHUB_REF_NAME"
